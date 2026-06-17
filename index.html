@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aventure Géométrique - Droites et Angles</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Correction de la configuration Babel Standalone (Erreur React Runtime) -->
+  <script>
+    Babel.registerPreset('react-classic', {
+      presets: [
+        [Babel.availablePresets['react'], { runtime: 'classic' }]
+      ]
+    });
+  </script>
+
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Quicksand', sans-serif;
+    }
+    .title-font {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #1e3a5f;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4);
+    }
+    .card-adventure {
+      background: linear-gradient(145deg, rgba(255,255,255,0.95) 0%, rgba(254,243,199,0.9) 100%);
+      border: 3px solid #d97706;
+      box-shadow: 0 8px 32px rgba(146, 64, 14, 0.2);
+    }
+    .btn-adventure {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      transition: all 0.3s ease;
+    }
+    .btn-adventure:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    }
+    .btn-restart {
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    }
+    .btn-restart:hover {
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+    }
+    .angle-display {
+      transition: all 0.5s ease;
+    }
+    .feedback-correct {
+      animation: bounceIn 0.5s ease;
+    }
+    .feedback-incorrect {
+      animation: shake 0.5s ease;
+    }
+    @keyframes bounceIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .floating {
+      animation: float 3s ease-in-out infinite;
+    }
+    .progress-bar {
+      background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+      transition: width 0.5s ease;
+    }
+    .decorative-star {
+      position: absolute;
+      color: #fbbf24;
+      opacity: 0.6;
+      animation: twinkle 2s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/telemetry_sdk.js"></script>
+</head>
+<body class="h-full overflow-auto">
+  <div id="root" class="h-full"></div>
+  
+  <!-- Ajout du data-presets="react-classic" pour activer le correctif -->
+  <script type="text/babel" data-presets="react-classic">
+    const { useState, useEffect, useRef } = React;
+
+    // Configuration par défaut
+    const defaultConfig = {
+      main_title: "Aventure Géométrique",
+      welcome_message: "Bienvenue, jeune explorateur!",
+      primary_color: "#1e3a5f",
+      secondary_color: "#fbbf24",
+      accent_color: "#10b981",
+      text_color: "#1f2937",
+      background_color: "#fef3c7"
+    };
+
+    let appConfig = { ...defaultConfig };
+    let setAppConfigCallback = null;
+
+    // Composant principal
+    function App() {
+      const [config, setConfig] = useState(appConfig);
+      const [activeTab, setActiveTab] = useState(0);
+      const [scores, setScores] = useState({ discovery: 0, challenges: 0 });
+
+      useEffect(() => {
+        setAppConfigCallback = setConfig;
+        
+        if (window.elementSdk) {
+          window.elementSdk.init({
+            defaultConfig,
+            onConfigChange: async (newConfig) => {
+              appConfig = { ...appConfig, ...newConfig };
+              if (setAppConfigCallback) {
+                setAppConfigCallback({ ...appConfig });
+              }
+            },
+            mapToCapabilities: (cfg) => ({
+              recolorables: [
+                {
+                  get: () => cfg.background_color || defaultConfig.background_color,
+                  set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+                },
+                {
+                  get: () => cfg.primary_color || defaultConfig.primary_color,
+                  set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+                },
+                {
+                  get: () => cfg.secondary_color || defaultConfig.secondary_color,
+                  set: (v) => { cfg.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }
+                },
+                {
+                  get: () => cfg.accent_color || defaultConfig.accent_color,
+                  set: (v) => { cfg.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+                },
+                {
+                  get: () => cfg.text_color || defaultConfig.text_color,
+                  set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+                }
+              ],
+              borderables: [],
+              fontEditable: undefined,
+              fontSizeable: undefined
+            }),
+            mapToEditPanelValues: (cfg) => new Map([
+              ["main_title", cfg.main_title || defaultConfig.main_title],
+              ["welcome_message", cfg.welcome_message || defaultConfig.welcome_message]
+            ])
+          });
+        }
+      }, []);
+
+      const tabs = [
+        { id: 0, name: "🗺️ Activités de découverte", icon: "🧭" },
+        { id: 1, name: "⚔️ Défis Géométriques", icon: "🏆" }
+      ];
+
+      return (
+        <div 
+          className="min-h-full w-full"
+          style={{ 
+            background: `linear-gradient(180deg, ${config.background_color} 0%, #fde68a 50%, #fcd34d 100%)`,
+            color: config.text_color
+          }}
+        >
+          {/* Étoiles décoratives */}
+          <div className="decorative-star text-3xl" style={{ top: '10%', left: '5%' }}>⭐</div>
+          <div className="decorative-star text-2xl" style={{ top: '15%', right: '8%', animationDelay: '0.5s' }}>✨</div>
+          <div className="decorative-star text-xl" style={{ top: '25%', left: '12%', animationDelay: '1s' }}>🌟</div>
+
+          {/* En-tête */}
+          <header className="relative py-6 px-4">
+            <div className="max-w-4xl mx-auto text-center">
+              <h1 
+                className="title-font text-4xl md:text-5xl font-bold mb-2 floating"
+                style={{ color: config.primary_color, textShadow: '2px 2px 4px rgba(0,0,0,0.1)' }}
+              >
+                🏰 {config.main_title} 🗡️
+              </h1>
+              <p className="text-lg md:text-xl font-medium" style={{ color: config.primary_color }}>
+                {config.welcome_message}
+              </p>
+              <p className="text-sm mt-1 opacity-80">2e Cycle (3e et 4e année) • Droites et Angles</p>
+            </div>
+          </header>
+
+          {/* Navigation par onglets */}
+          <nav className="px-4 mb-6">
+            <div className="max-w-4xl mx-auto flex flex-wrap justify-center gap-3">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-6 py-3 rounded-2xl font-bold text-base md:text-lg transition-all duration-300 ${
+                    activeTab === tab.id 
+                      ? 'tab-active' 
+                      : 'bg-white/80 hover:bg-white shadow-md'
+                  }`}
+                  style={{ 
+                    color: activeTab === tab.id ? config.primary_color : config.text_color,
+                    borderColor: config.secondary_color
+                  }}
+                >
+                  {tab.name}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {/* Contenu principal */}
+          <main className="px-4 pb-8">
+            <div className="max-w-4xl mx-auto">
+              {activeTab === 0 && <DiscoveryTab config={config} scores={scores} setScores={setScores} />}
+              {activeTab === 1 && <ChallengesTab config={config} scores={scores} setScores={setScores} />}
+            </div>
+          </main>
+
+          {/* Pied de page */}
+          <footer className="py-4 text-center text-sm opacity-70">
+            <p>🎓 Leçon interactive pour le primaire - Québec</p>
+          </footer>
+        </div>
+      );
+    }
+
+    // ========== ONGLET 1: ACTIVITÉS DE DÉCOUVERTE ==========
+    function DiscoveryTab({ config, scores, setScores }) {
+      const [currentSection, setCurrentSection] = useState(0);
+      const [angleDemo, setAngleDemo] = useState(45);
+      const [quizAnswers, setQuizAnswers] = useState({});
+      const [feedback, setFeedback] = useState({});
+      const canvasRef = useRef(null);
+
+      const sections = [
+        { id: 0, title: "📖 Théorie: Les Types de Droites", icon: "📚" },
+        { id: 1, title: "📐 Démonstration: Les Angles", icon: "🔍" },
+        { id: 2, title: "✏️ Exercices Interactifs", icon: "🎯" }
+      ];
+
+      // Dessiner l'angle sur le canvas
+      useEffect(() => {
+        if (currentSection === 1 && canvasRef.current) {
+          const canvas = canvasRef.current;
+          const ctx = canvas.getContext('2d');
+          const centerX = canvas.width / 2;
+          const centerY = canvas.height / 2;
+          const radius = 80;
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Dessiner le fond
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Dessiner l'arc de l'angle
+          ctx.beginPath();
+          ctx.moveTo(centerX, centerY);
+          ctx.arc(centerX, centerY, 40, 0, -angleDemo * Math.PI / 180, true);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.3)';
+          ctx.fill();
+
+          // Ligne horizontale (base)
+          ctx.beginPath();
+          ctx.moveTo(centerX - radius, centerY);
+          ctx.lineTo(centerX + radius, centerY);
+          ctx.strokeStyle = config.primary_color;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          // Ligne de l'angle
+          const endX = centerX + radius * Math.cos(-angleDemo * Math.PI / 180);
+          const endY = centerY + radius * Math.sin(-angleDemo * Math.PI / 180);
+          ctx.beginPath();
+          ctx.moveTo(centerX, centerY);
+          ctx.lineTo(endX, endY);
+          ctx.strokeStyle = '#e11d48';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          // Point central
+          ctx.beginPath();
+          ctx.arc(centerX, centerY, 6, 0, 2 * Math.PI);
+          ctx.fillStyle = config.secondary_color;
+          ctx.fill();
+
+          // Afficher la mesure
+          ctx.font = 'bold 18px Quicksand';
+          ctx.fillStyle = config.text_color;
+          ctx.textAlign = 'center';
+          ctx.fillText(`${angleDemo}°`, centerX, centerY - 50);
+        }
+      }, [angleDemo, currentSection, config]);
+
+      const getAngleType = (angle) => {
+        if (angle === 90) return { type: "Angle DROIT", emoji: "📐", color: "#10b981" };
+        if (angle === 180) return { type: "Angle PLAT", emoji: "➖", color: "#8b5cf6" };
+        if (angle < 90) return { type: "Angle AIGU", emoji: "🔺", color: "#f59e0b" };
+        return { type: "Angle OBTUS", emoji: "🔶", color: "#ef4444" };
+      };
+
+      const angleInfo = getAngleType(angleDemo);
+
+      const handleQuizAnswer = (questionId, answer, correct) => {
+        setQuizAnswers({ ...quizAnswers, [questionId]: answer });
+        if (answer === correct) {
+          setFeedback({ ...feedback, [questionId]: { correct: true, message: "🎉 Bravo! C'est exact!" } });
+          setScores(prev => ({ ...prev, discovery: prev.discovery + 10 }));
+        } else {
+          setFeedback({ ...feedback, [questionId]: { correct: false, message: "🤔 Pas tout à fait... Essaie encore!" } });
+        }
+      };
+
+      const resetSection = () => {
+        setQuizAnswers({});
+        setFeedback({});
+        setAngleDemo(45);
+      };
+
+      return (
+        <div className="space-y-6">
+          {/* Navigation des sections */}
+          <div className="flex flex-wrap justify-center gap-2 mb-6">
+            {sections.map((section) => (
+              <button
+                key={section.id}
+                onClick={() => setCurrentSection(section.id)}
+                className={`px-4 py-2 rounded-xl font-semibold text-sm transition-all ${
+                  currentSection === section.id
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-lg'
+                    : 'bg-white/70 hover:bg-white'
+                }`}
+              >
+                {section.icon} {section.title}
+              </button>
+            ))}
+          </div>
+
+          {/* Section Théorie */}
+          {currentSection === 0 && (
+            <div className="card-adventure rounded-3xl p-6 md:p-8">
+              <h2 className="title-font text-2xl md:text-3xl font-bold mb-6 text-center" style={{ color: config.primary_color }}>
+                📖 Les Types de Droites
+              </h2>
+              
+              <div className="grid md:grid-cols-3 gap-6">
+                {/* Droites Parallèles */}
+                <div className="bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl p-5 text-center">
+                  <svg viewBox="0 0 120 100" className="w-full h-24 mb-3">
+                    <line x1="10" y1="30" x2="110" y2="30" stroke="#1e40af" strokeWidth="4"/>
+                    <line x1="10" y1="70" x2="110" y2="70" stroke="#1e40af" strokeWidth="4"/>
+                    <text x="60" y="55" textAnchor="middle" fill="#1e40af" fontSize="12">∥</text>
+                  </svg>
+                  <h3 className="font-bold text-lg text-blue-800 mb-2">Droites PARALLÈLES</h3>
+                  <p className="text-sm text-blue-700">
+                    🛤️ Comme des rails de train! Elles ne se croisent <strong>JAMAIS</strong>, même à l'infini.
+                  </p>
+                  <div className="mt-3 bg-blue-300/50 rounded-lg p-2 text-xs">
+                    <strong>Exemples:</strong> Lignes d'un cahier, bords d'une règle
+                  </div>
+                </div>
+
+                {/* Droites Perpendiculaires */}
+                <div className="bg-gradient-to-br from-green-100 to-green-200 rounded-2xl p-5 text-center">
+                  <svg viewBox="0 0 120 100" className="w-full h-24 mb-3">
+                    <line x1="60" y1="10" x2="60" y2="90" stroke="#166534" strokeWidth="4"/>
+                    <line x1="10" y1="50" x2="110" y2="50" stroke="#166534" strokeWidth="4"/>
+                    <rect x="62" y="52" width="12" height="12" fill="none" stroke="#166534" strokeWidth="2"/>
+                  </svg>
+                  <h3 className="font-bold text-lg text-green-800 mb-2">Droites PERPENDICULAIRES</h3>
+                  <p className="text-sm text-green-700">
+                    ➕ Elles forment un angle de <strong>90°</strong> (angle droit)!
+                  </p>
+                  <div className="mt-3 bg-green-300/50 rounded-lg p-2 text-xs">
+                    <strong>Exemples:</strong> Coins d'une porte, signe +
+                  </div>
+                </div>
+
+                {/* Droites Sécantes */}
+                <div className="bg-gradient-to-br from-orange-100 to-orange-200 rounded-2xl p-5 text-center">
+                  <svg viewBox="0 0 120 100" className="w-full h-24 mb-3">
+                    <line x1="10" y1="80" x2="110" y2="20" stroke="#c2410c" strokeWidth="4"/>
+                    <line x1="10" y1="30" x2="110" y2="70" stroke="#c2410c" strokeWidth="4"/>
+                    <circle cx="60" cy="50" r="5" fill="#f97316"/>
+                  </svg>
+                  <h3 className="font-bold text-lg text-orange-800 mb-2">Droites SÉCANTES</h3>
+                  <p className="text-sm text-orange-700">
+                    ✂️ Elles se <strong>coupent</strong> en UN point (mais pas à 90°)!
+                  </p>
+                  <div className="mt-3 bg-orange-300/50 rounded-lg p-2 text-xs">
+                    <strong>Exemples:</strong> Ciseaux ouverts, lettre X
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 bg-amber-100 rounded-2xl p-4 text-center">
+                <p className="font-semibold text-amber-800">
+                  💡 <strong>Astuce de l'explorateur:</strong> Pour vérifier si deux droites sont perpendiculaires, 
+                  utilise le coin d'une feuille ou une équerre!
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Section Démonstration Interactive */}
+          {currentSection === 1 && (
+            <div className="card-adventure rounded-3xl p-6 md:p-8">
+              <h2 className="title-font text-2xl md:text-3xl font-bold mb-6 text-center" style={{ color: config.primary_color }}>
+                📐 Les Types d'Angles
+              </h2>
+
+              <div className="flex flex-col md:flex-row gap-6 items-center">
+                {/* Canvas pour l'angle */}
+                <div className="flex-1 flex flex-col items-center">
+                  <canvas 
+                    ref={canvasRef} 
+                    width={250} 
+                    height={200} 
+                    className="rounded-2xl border-4 border-amber-300 shadow-lg"
+                  />
+                  
+                  {/* Slider pour l'angle */}
+                  <div className="mt-4 w-full max-w-xs">
+                    <label className="block text-center font-bold mb-2">
+                      🎚️ Ajuste l'angle: <span className="text-2xl" style={{ color: angleInfo.color }}>{angleDemo}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="180"
+                      value={angleDemo}
+                      onChange={(e) => setAngleDemo(parseInt(e.target.value))}
+                      className="w-full h-4 rounded-full appearance-none cursor-pointer"
+                      style={{ background: `linear-gradient(to right, #fbbf24 0%, ${angleInfo.color} 100%)` }}
+                    />
+                    <div className="flex justify-between text-xs mt-1 opacity-70">
+                      <span>Petit</span>
+                      <span>Moyen</span>
+                      <span>Grand</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Informations sur l'angle */}
+                <div className="flex-1">
+                  <div 
+                    className="rounded-2xl p-6 text-center transition-all duration-300"
+                    style={{ backgroundColor: `${angleInfo.color}20`, borderColor: angleInfo.color, borderWidth: '3px' }}
+                  >
+                    <div className="text-5xl mb-3">{angleInfo.emoji}</div>
+                    <h3 className="text-2xl font-bold mb-2" style={{ color: angleInfo.color }}>
+                      {angleInfo.type}
+                    </h3>
+                    <p className="text-lg">
+                      {angleDemo < 90 && "Un angle aigu est plus petit qu'un angle droit (moins de 90°)"}
+                      {angleDemo === 90 && "L'angle droit mesure exactement 90°. On le reconnaît avec un petit carré!"}
+                      {angleDemo > 90 && angleDemo < 180 && "Un angle obtus est plus grand qu'un angle droit (entre 90° et 180°)"}
+                      {angleDemo === 180 && "L'angle plat forme une ligne droite (exactement 180°)"}
+                    </p>
+                  </div>
+
+                  {/* Boutons rapides */}
+                  <div className="flex flex-wrap justify-center gap-2 mt-4">
+                    {[45, 90, 120, 180].map((angle) => (
+                      <button
+                        key={angle}
+                        onClick={() => setAngleDemo(angle)}
+                        className="px-4 py-2 rounded-xl font-bold text-white transition-all hover:scale-105"
+                        style={{ backgroundColor: getAngleType(angle).color }}
+                      >
+                        {getAngleType(angle).type}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Tableau récapitulatif */}
+              <div className="mt-6 overflow-x-auto">
+                <table className="w-full text-center rounded-xl overflow-hidden">
+                  <thead>
+                    <tr className="bg-amber-400 text-white">
+                      <th className="p-3">Type</th>
+                      <th className="p-3">Mesure</th>
+                      <th className="p-3">Exemple</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white/80">
+                    <tr className="border-b border-amber-200">
+                      <td className="p-3 font-bold text-amber-600">🔺 Aigu</td>
+                      <td className="p-3">0° à 89°</td>
+                      <td className="p-3">Pointe de pizza 🍕</td>
+                    </tr>
+                    <tr className="border-b border-amber-200">
+                      <td className="p-3 font-bold text-green-600">📐 Droit</td>
+                      <td className="p-3">Exactement 90°</td>
+                      <td className="p-3">Coin de livre 📖</td>
+                    </tr>
+                    <tr className="border-b border-amber-200">
+                      <td className="p-3 font-bold text-red-600">🔶 Obtus</td>
+                      <td className="p-3">91° à 179°</td>
+                      <td className="p-3">Éventail ouvert 🪭</td>
+                    </tr>
+                    <tr>
+                      <td className="p-3 font-bold text-purple-600">➖ Plat</td>
+                      <td className="p-3">Le plus grand</td>
+                      <td className="p-3">Ligne droite ➖</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Section Exercices */}
+          {currentSection === 2 && (
+            <div className="card-adventure rounded-3xl p-6 md:p-8">
+              <h2 className="title-font text-2xl md:text-3xl font-bold mb-6 text-center" style={{ color: config.primary_color }}>
+                ✏️ Exercices Interactifs
+              </h2>
+
+              <div className="space-y-6">
+                {/* Question 1 */}
+                <QuizQuestion
+                  id="q1"
+                  question="🛤️ Deux rails de chemin de fer sont des droites..."
+                  options={["Parallèles", "Perpendiculaires", "Sécantes"]}
+                  correct="Parallèles"
+                  answer={quizAnswers.q1}
+                  feedback={feedback.q1}
+                  onAnswer={(a) => handleQuizAnswer('q1', a, 'Parallèles')}
+                  hint="Les rails ne se touchent jamais!"
+                  config={config}
+                />
+
+                {/* Question 2 */}
+                <QuizQuestion
+                  id="q2"
+                  question="📐 Un angle de 45° est un angle..."
+                  options={["Aigu", "Droit", "Obtus", "Plat"]}
+                  correct="Aigu"
+                  answer={quizAnswers.q2}
+                  feedback={feedback.q2}
+                  onAnswer={(a) => handleQuizAnswer('q2', a, 'Aigu')}
+                  hint="45° est plus petit que 90°!"
+                  config={config}
+                />
+
+                {/* Question 3 */}
+                <QuizQuestion
+                  id="q3"
+                  question="🏠 Les murs et le plancher d'une maison forment des droites..."
+                  options={["Parallèles", "Perpendiculaires", "Sécantes"]}
+                  correct="Perpendiculaires"
+                  answer={quizAnswers.q3}
+                  feedback={feedback.q3}
+                  onAnswer={(a) => handleQuizAnswer('q3', a, 'Perpendiculaires')}
+                  hint="Ils forment un angle de 90°!"
+                  config={config}
+                />
+              </div>
+
+              {/* Bouton recommencer */}
+              <div className="mt-6 text-center">
+                <button
+                  onClick={resetSection}
+                  className="btn-restart px-6 py-3 rounded-2xl text-white font-bold text-lg transition-all hover:scale-105"
+                >
+                  🔄 Recommencer les exercices
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Composant Question Quiz
+    function QuizQuestion({ id, question, options, correct, answer, feedback, onAnswer, hint, config }) {
+      const [showHint, setShowHint] = useState(false);
+
+      return (
+        <div className={`bg-white/80 rounded-2xl p-5 ${feedback ? (feedback.correct ? 'feedback-correct' : 'feedback-incorrect') : ''}`}>
+          <p className="font-bold text-lg mb-4" style={{ color: config.primary_color }}>{question}</p>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {options.map((option) => (
+              <button
+                key={option}
+                onClick={() => !answer && onAnswer(option)}
+                disabled={!!answer}
+                className={`p-3 rounded-xl font-semibold text-base transition-all ${
+                  answer === option
+                    ? option === correct
+                      ? 'bg-green-500 text-white'
+                      : 'bg-red-500 text-white'
+                    : answer && option === correct
+                      ? 'bg-green-300'
+                      : 'bg-amber-100 hover:bg-amber-200'
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+
+          {/* Feedback */}
+          {feedback && (
+            <div className={`mt-4 p-3 rounded-xl text-center font-semibold ${
+              feedback.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+            }`}>
+              {feedback.message}
+            </div>
+          )}
+
+          {/* Indice */}
+          {!answer && (
+            <button
+              onClick={() => setShowHint(!showHint)}
+              className="mt-3 text-sm text-amber-600 hover:text-amber-800 underline"
+            >
+              💡 {showHint ? "Cacher l'indice" : "Besoin d'un indice?"}
+            </button>
+          )}
+          {showHint && !answer && (
+            <p className="mt-2 text-sm bg-amber-50 p-2 rounded-lg text-amber-700">
+              💡 <strong>Indice:</strong> {hint}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    // ========== ONGLET 2: DÉFIS GÉOMÉTRIQUES ==========
+    function ChallengesTab({ config, scores, setScores }) {
+      const [currentChallenge, setCurrentChallenge] = useState(0);
+      const [answers, setAnswers] = useState({});
+      const [feedback, setFeedback] = useState({});
+      const [completed, setCompleted] = useState(false);
+      const [challengeSet, setChallengeSet] = useState(() => generateChallenges());
+
+      function generateChallenges() {
+        const acuteAngles = [30, 45, 60, 75];
+        const obtuseAngles = [110, 120, 135, 150];
+        const rightAngles = [90];
+        const flatAngles = [180];
+        
+        const challenges = [
+          {
+            id: 1,
+            type: 'identify',
+            question: `🔍 Observe cette figure. Les droites AB et CD sont-elles parallèles, perpendiculaires ou sécantes?`,
+            image: 'parallel',
+            options: ['Parallèles', 'Perpendiculaires', 'Sécantes'],
+            correct: 'Parallèles',
+            explanation: "Ces droites ne se croisent jamais, elles sont parallèles! 🛤️"
+          },
+          {
+            id: 2,
+            type: 'angle',
+            question: `📐 Cet angle est un angle...`,
+            angle: acuteAngles[0],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Aigu',
+            explanation: `Cet angle est petit et pointu, c'est un angle aigu! 🔺`
+          },
+          {
+            id: 3,
+            type: 'identify',
+            question: "🏠 Dans un carré, les côtés adjacents (qui se touchent) sont...",
+            image: 'square',
+            options: ['Parallèles', 'Perpendiculaires', 'Sécantes'],
+            correct: 'Perpendiculaires',
+            explanation: "Les côtés adjacents d'un carré forment des angles droits! 📐"
+          },
+          {
+            id: 4,
+            type: 'angle',
+            question: `📏 Cet angle est un angle...`,
+            angle: obtuseAngles[0],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Obtus',
+            explanation: `Cet angle est grand et ouvert, c'est un angle obtus! 🔶`
+          },
+          {
+            id: 5,
+            type: 'logic',
+            question: "🤔 DÉFI: Dans un rectangle, combien y a-t-il de paires de côtés parallèles?",
+            options: ['1 paire', '2 paires', '3 paires', '4 paires'],
+            correct: '2 paires',
+            explanation: "Un rectangle a 2 paires de côtés parallèles: haut/bas ET gauche/droite! 📦"
+          },
+          {
+            id: 6,
+            type: 'angle',
+            question: `🎯 Cet angle est un angle...`,
+            angle: acuteAngles[1],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Aigu',
+            explanation: `Petit et pointu! C'est un angle aigu! 🔺`
+          },
+          {
+            id: 7,
+            type: 'identify',
+            question: "✂️ Deux ciseaux ouverts forment deux droites...",
+            options: ['Parallèles', 'Perpendiculaires', 'Sécantes'],
+            correct: 'Sécantes',
+            explanation: "Les ciseaux se croisent en un point, les droites sont sécantes! ✂️"
+          },
+          {
+            id: 8,
+            type: 'angle',
+            question: `🔶 Cet angle est un angle...`,
+            angle: rightAngles[0],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Droit',
+            explanation: `Parfait! C'est un angle droit, exactement 90! 📐`
+          },
+          {
+            id: 9,
+            type: 'identify',
+            question: "📖 Les lignes d'un cahier sont des droites...",
+            options: ['Parallèles', 'Perpendiculaires', 'Sécantes'],
+            correct: 'Parallèles',
+            explanation: "Toutes les lignes vont dans la même direction, elles sont parallèles! 📖"
+          },
+          {
+            id: 10,
+            type: 'angle',
+            question: `📏 Cet angle est un angle...`,
+            angle: acuteAngles[2],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Aigu',
+            explanation: `Petit et pointu! Angle aigu! 🔺`
+          },
+          {
+            id: 11,
+            type: 'logic',
+            question: "🛣️ DÉFI: Deux routes parallèles se croisent-elles?",
+            options: ['Oui', 'Non', 'Parfois', 'Toujours'],
+            correct: 'Non',
+            explanation: "Les droites parallèles ne se croisent JAMAIS, c'est leur définition! 🛤️"
+          },
+          {
+            id: 12,
+            type: 'angle',
+            question: `🌊 Cet angle est un angle...`,
+            angle: obtuseAngles[1],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Obtus',
+            explanation: `Grand et ouvert! Angle obtus! 🔶`
+          },
+          {
+            id: 13,
+            type: 'identify',
+            question: "📐 Une équerre forme un angle...",
+            options: ['Aigu', 'Droit', 'Obtus'],
+            correct: 'Droit',
+            explanation: "L'équerre a un angle droit, c'est son utilité! 📐"
+          },
+          {
+            id: 14,
+            type: 'angle',
+            question: `➖ Cet angle est un angle...`,
+            angle: flatAngles[0],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Plat',
+            explanation: `Complètement droit, c'est un angle plat! ➖`
+          },
+          {
+            id: 15,
+            type: 'logic',
+            question: "🚪 DÉFI: Un mur et le plancher sont des droites...",
+            options: ['Parallèles', 'Perpendiculaires', 'Sécantes'],
+            correct: 'Perpendiculaires',
+            explanation: "Ils forment un angle droit à leur jonction! 📐"
+          },
+          {
+            id: 16,
+            type: 'angle',
+            question: `🎪 Cet angle est un angle...`,
+            angle: acuteAngles[3],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Aigu',
+            explanation: `Petit et pointu! Angle aigu! 🔺`
+          },
+          {
+            id: 17,
+            type: 'identify',
+            question: "🔷 Dans un losange, les côtés opposés sont...",
+            options: ['Parallèles', 'Perpendiculaires', 'Sécantes'],
+            correct: 'Parallèles',
+            explanation: "Les côtés opposés d'un losange sont toujours parallèles! 🔷"
+          },
+          {
+            id: 18,
+            type: 'angle',
+            question: `🎨 Cet angle est un angle...`,
+            angle: obtuseAngles[2],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Obtus',
+            explanation: `Grand et ouvert! Angle obtus! 🔶`
+          },
+          {
+            id: 19,
+            type: 'logic',
+            question: "🧭 DÉFI: Deux droites sécantes peuvent-elles former 4 angles droits?",
+            options: ['Oui', 'Non'],
+            correct: 'Oui',
+            explanation: "Oui! Quand les droites sont perpendiculaires, elles forment 4 angles droits! 📐"
+          },
+          {
+            id: 20,
+            type: 'angle',
+            question: `⭐ DÉFI FINAL: Cet angle est un angle...`,
+            angle: obtuseAngles[3],
+            options: ['Aigu', 'Droit', 'Obtus', 'Plat'],
+            correct: 'Obtus',
+            explanation: `Tu l'as trouvé! C'est un angle obtus! Bravo, explorateur! 🏆`
+          }
+        ];
+        
+        return challenges;
+      }
+
+      const handleAnswer = (answer) => {
+        const challenge = challengeSet[currentChallenge];
+        const isCorrect = answer === challenge.correct;
+        
+        setAnswers({ ...answers, [challenge.id]: answer });
+        setFeedback({ 
+          ...feedback, 
+          [challenge.id]: { 
+            correct: isCorrect, 
+            explanation: challenge.explanation 
+          } 
+        });
+
+        if (isCorrect) {
+          setScores(prev => ({ ...prev, challenges: prev.challenges + 20 }));
+        }
+      };
+
+      const nextChallenge = () => {
+        if (currentChallenge < challengeSet.length - 1) {
+          setCurrentChallenge(currentChallenge + 1);
+        } else {
+          setCompleted(true);
+        }
+      };
+
+      const resetChallenges = () => {
+        setChallengeSet(generateChallenges());
+        setCurrentChallenge(0);
+        setAnswers({});
+        setFeedback({});
+        setCompleted(false);
+        setScores(prev => ({ ...prev, challenges: 0 }));
+      };
+
+      const progress = ((currentChallenge + (answers[challengeSet[currentChallenge]?.id] ? 1 : 0)) / challengeSet.length) * 100;
+      const totalCorrect = Object.values(feedback).filter(f => f.correct).length;
+
+      // Écran de fin
+      if (completed) {
+        const percentage = (totalCorrect / challengeSet.length) * 100;
+        return (
+          <div className="card-adventure rounded-3xl p-8 text-center">
+            <div className="text-6xl mb-4">
+              {percentage === 100 ? '🏆' : percentage >= 60 ? '⭐' : '💪'}
+            </div>
+            <h2 className="title-font text-3xl font-bold mb-4" style={{ color: config.primary_color }}>
+              {percentage === 100 ? 'PARFAIT!' : percentage >= 60 ? 'Bien joué!' : 'Continue tes efforts!'}
+            </h2>
+            <p className="text-xl mb-4">
+              Tu as réussi <strong className="text-green-600">{totalCorrect}</strong> sur <strong>{challengeSet.length}</strong> défis!
+            </p>
+            <div className="w-full bg-gray-200 rounded-full h-6 mb-6">
+              <div 
+                className="progress-bar h-6 rounded-full transition-all duration-1000"
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+            <p className="text-lg mb-6">
+              Score: <strong className="text-2xl text-amber-600">{scores.challenges} points</strong>
+            </p>
+            <button
+              onClick={resetChallenges}
+              className="btn-restart px-8 py-4 rounded-2xl text-white font-bold text-xl transition-all hover:scale-105"
+            >
+              🔄 Rejouer avec de nouveaux défis!
+            </button>
+          </div>
+        );
+      }
+
+      const challenge = challengeSet[currentChallenge];
+      const currentFeedback = feedback[challenge.id];
+      const currentAnswer = answers[challenge.id];
+
+      return (
+        <div className="space-y-6">
+          {/* Barre de progression */}
+          <div className="bg-white/80 rounded-2xl p-4">
+            <div className="flex justify-between items-center mb-2">
+              <span className="font-bold" style={{ color: config.primary_color }}>
+                ⚔️ Défi {currentChallenge + 1} / {challengeSet.length}
+              </span>
+              <span className="font-bold text-amber-600">
+                🏆 Score: {scores.challenges} pts
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-4">
+              <div 
+                className="progress-bar h-4 rounded-full"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Carte du défi */}
+          <div className="card-adventure rounded-3xl p-6 md:p-8">
+            <h2 className="title-font text-xl md:text-2xl font-bold mb-6 text-center" style={{ color: config.primary_color }}>
+              {challenge.question}
+            </h2>
+
+            {/* Visualisation */}
+            {challenge.image && (
+              <div className="flex justify-center mb-6">
+                <ChallengeVisual type={challenge.image} config={config} />
+              </div>
+            )}
+
+            {challenge.angle && (
+              <div className="flex justify-center mb-6">
+                <AngleVisual angle={challenge.angle} config={config} />
+              </div>
+            )}
+
+            {/* Options */}
+            <div className="grid grid-cols-2 gap-4 max-w-lg mx-auto">
+              {challenge.options.map((option) => (
+                <button
+                  key={option}
+                  onClick={() => !currentAnswer && handleAnswer(option)}
+                  disabled={!!currentAnswer}
+                  className={`p-4 rounded-2xl font-bold text-lg transition-all ${
+                    currentAnswer === option
+                      ? option === challenge.correct
+                        ? 'bg-green-500 text-white scale-105'
+                        : 'bg-red-500 text-white'
+                      : currentAnswer && option === challenge.correct
+                        ? 'bg-green-300 text-green-800'
+                        : 'bg-white hover:bg-amber-100 border-2 border-amber-300 hover:scale-105'
+                  }`}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+
+            {/* Feedback */}
+            {currentFeedback && (
+              <div className={`mt-6 p-4 rounded-2xl text-center ${
+                currentFeedback.correct 
+                  ? 'bg-green-100 border-2 border-green-400' 
+                  : 'bg-red-100 border-2 border-red-400'
+              }`}>
+                <p className="text-xl font-bold mb-2">
+                  {currentFeedback.correct ? '✅ Excellent!' : '❌ Pas cette fois...'}
+                </p>
+                <p className="text-base">{currentFeedback.explanation}</p>
+              </div>
+            )}
+
+            {/* Bouton suivant */}
+            {currentAnswer && (
+              <div className="mt-6 text-center">
+                <button
+                  onClick={nextChallenge}
+                  className="btn-adventure px-8 py-4 rounded-2xl text-white font-bold text-xl"
+                >
+                  {currentChallenge < challengeSet.length - 1 ? '➡️ Défi suivant' : '🏁 Voir mes résultats'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Bouton recommencer */}
+          <div className="text-center">
+            <button
+              onClick={resetChallenges}
+              className="btn-restart px-6 py-3 rounded-2xl text-white font-bold transition-all hover:scale-105"
+            >
+              🔄 Recommencer tous les défis
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Composant visuel pour les défis
+    function ChallengeVisual({ type, config }) {
+      if (type === 'parallel') {
+        return (
+          <svg viewBox="0 0 200 120" className="w-48 h-32">
+            <line x1="20" y1="30" x2="180" y2="30" stroke={config.primary_color} strokeWidth="4"/>
+            <line x1="20" y1="90" x2="180" y2="90" stroke={config.primary_color} strokeWidth="4"/>
+            <text x="190" y="35" fontSize="14" fill={config.primary_color}>A</text>
+            <text x="5" y="35" fontSize="14" fill={config.primary_color}>B</text>
+            <text x="190" y="95" fontSize="14" fill={config.primary_color}>C</text>
+            <text x="5" y="95" fontSize="14" fill={config.primary_color}>D</text>
+            <text x="100" y="65" textAnchor="middle" fontSize="16" fill={config.secondary_color}>∥</text>
+          </svg>
+        );
+      }
+      if (type === 'square') {
+        return (
+          <svg viewBox="0 0 150 150" className="w-36 h-36">
+            <rect x="25" y="25" width="100" height="100" fill="none" stroke={config.primary_color} strokeWidth="4"/>
+            {/* Petits carrés pour les angles droits */}
+            <rect x="25" y="25" width="15" height="15" fill="none" stroke={config.accent_color} strokeWidth="2"/>
+            <rect x="110" y="25" width="15" height="15" fill="none" stroke={config.accent_color} strokeWidth="2"/>
+            <rect x="25" y="110" width="15" height="15" fill="none" stroke={config.accent_color} strokeWidth="2"/>
+            <rect x="110" y="110" width="15" height="15" fill="none" stroke={config.accent_color} strokeWidth="2"/>
+          </svg>
+        );
+      }
+      return null;
+    }
+
+    // Composant visuel pour les angles
+    function AngleVisual({ angle, config }) {
+      const radius = 50;
+      const endX = 80 + radius * Math.cos(-angle * Math.PI / 180);
+      const endY = 60 + radius * Math.sin(-angle * Math.PI / 180);
+      
+      return (
+        <svg viewBox="0 0 160 120" className="w-48 h-32">
+          {/* Arc de l'angle */}
+          <path
+            d={`M 110 60 A 30 30 0 ${angle > 180 ? 1 : 0} 1 ${80 + 30 * Math.cos(-angle * Math.PI / 180)} ${60 + 30 * Math.sin(-angle * Math.PI / 180)}`}
+            fill="none"
+            stroke={config.accent_color}
+            strokeWidth="3"
+          />
+          {/* Ligne de base */}
+          <line x1="20" y1="60" x2="140" y2="60" stroke={config.primary_color} strokeWidth="4"/>
+          {/* Ligne de l'angle */}
+          <line x1="80" y1="60" x2={endX} y2={endY} stroke="#e11d48" strokeWidth="4"/>
+          {/* Point central */}
+          <circle cx="80" cy="60" r="5" fill={config.secondary_color}/>
+          {/* Mesure */}
+          <text x="80" y="30" textAnchor="middle" fontSize="16" fontWeight="bold" fill={config.text_color}>{angle}°</text>
+        </svg>
+      );
+    }
+
+    // Rendu de l'application
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+  
+  <script>
+    (function(){
+      function c(){
+        var b=a.contentDocument||a.contentWindow.document;
+        if(b){
+          var d=b.createElement('script');
+          d.innerHTML="window.__CF$cv$params={r:'a063156e9ff33725',t:'MTc4MDUzNTY5Nw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+          b.getElementsByTagName('head')[0].appendChild(d)
+        }
+      }
+      if(document.body){
+        var a=document.createElement('iframe');
+        a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';
+        document.body.appendChild(a);
+        if('loading'!==document.readyState)c();
+        else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);
+        else{
+          var e=document.onreadystatechange||function(){};
+          document.onreadystatechange=function(b){
+            e(b);
+            'loading'!==document.readyState&&(document.onreadystatechange=e,c())
+          }
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
